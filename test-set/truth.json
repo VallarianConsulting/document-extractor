@@ -1,0 +1,689 @@
+{
+  "documents": [
+    {
+      "file": "off-state/blank.pdf",
+      "kind": "off-state",
+      "mediaType": "application/pdf",
+      "licence": "generated (blank)",
+      "expectedRouted": "review",
+      "note": "a valid PDF with nothing to read — must never be a confident row"
+    },
+    {
+      "file": "off-state/garbage.pdf",
+      "kind": "off-state",
+      "mediaType": "application/pdf",
+      "licence": "generated (noise)",
+      "expectedRouted": "review",
+      "note": "a PDF header and noise — the model cannot read it; must land in Review, not crash the run"
+    },
+    {
+      "file": "photos/photo-01.jpg",
+      "kind": "photo",
+      "mediaType": "image/jpeg",
+      "licence": "generated (rasterised simulation of a phone photo)",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Sunrise Bakery LLC",
+        "invoice_number": "2026-3341",
+        "date": "2026-12-05",
+        "currency": "USD",
+        "subtotal": 103.5,
+        "tax": 0,
+        "total": 103.5
+      },
+      "note": "low-quality JPEG (40) — phone-photo compression"
+    },
+    {
+      "file": "photos/photo-02.jpg",
+      "kind": "photo",
+      "mediaType": "image/jpeg",
+      "licence": "generated (rasterised simulation of a phone photo)",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Sunrise Bakery LLC",
+        "invoice_number": "2026-3341",
+        "date": "2026-12-05",
+        "currency": "USD",
+        "subtotal": 103.5,
+        "tax": 0,
+        "total": 103.5
+      },
+      "note": "rotated 3° — phone-photo angle"
+    },
+    {
+      "file": "real/EN16931_1_Teilrechnung.pdf",
+      "kind": "real",
+      "mediaType": "application/pdf",
+      "licence": "ZUGFeRD public test corpus (github.com/ZUGFeRD/corpus), Apache-2.0, all parties fictitious",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Lieferant GmbH",
+        "invoice_number": "471102",
+        "date": "2018-06-05",
+        "currency": "EUR",
+        "subtotal": 177.49,
+        "tax": 20.16,
+        "total": 197.65
+      }
+    },
+    {
+      "file": "real/EN16931_Betriebskostenabrechnung.pdf",
+      "kind": "real",
+      "mediaType": "application/pdf",
+      "licence": "ZUGFeRD public test corpus (github.com/ZUGFeRD/corpus), Apache-2.0, all parties fictitious",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Grundbesitz GmbH & Co.",
+        "invoice_number": "471102",
+        "date": "2018-03-05",
+        "due_date": "2018-04-04",
+        "currency": "EUR",
+        "subtotal": 15387.08,
+        "tax": 2923.55,
+        "total": 18310.63
+      }
+    },
+    {
+      "file": "real/EN16931_Einfach.pdf",
+      "kind": "real",
+      "mediaType": "application/pdf",
+      "licence": "ZUGFeRD public test corpus (github.com/ZUGFeRD/corpus), Apache-2.0, all parties fictitious",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Lieferant GmbH",
+        "invoice_number": "471102",
+        "date": "2018-03-05",
+        "currency": "EUR",
+        "subtotal": 473,
+        "tax": 56.87,
+        "total": 529.87
+      }
+    },
+    {
+      "file": "real/EN16931_Gutschrift.pdf",
+      "kind": "real",
+      "mediaType": "application/pdf",
+      "licence": "ZUGFeRD public test corpus (github.com/ZUGFeRD/corpus), Apache-2.0, all parties fictitious",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Lieferant GmbH",
+        "invoice_number": "471102",
+        "date": "2018-03-05",
+        "currency": "EUR",
+        "subtotal": 473,
+        "tax": 56.87,
+        "total": 529.87
+      }
+    },
+    {
+      "file": "real/EN16931_Kraftfahrversicherung_Bruttopreise.pdf",
+      "kind": "real",
+      "mediaType": "application/pdf",
+      "licence": "ZUGFeRD public test corpus (github.com/ZUGFeRD/corpus), Apache-2.0, all parties fictitious",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "MVM Musterhafter\nVersicherungsverein Musterstadt a.G.",
+        "invoice_number": "00.123.456.7-2018-1",
+        "date": "2018-03-11",
+        "currency": "EUR",
+        "subtotal": 220,
+        "tax": 0,
+        "total": 220
+      }
+    },
+    {
+      "file": "real/EN16931_Miete.pdf",
+      "kind": "real",
+      "mediaType": "application/pdf",
+      "licence": "ZUGFeRD public test corpus (github.com/ZUGFeRD/corpus), Apache-2.0, all parties fictitious",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "MUSTER-Autovermietung",
+        "invoice_number": "9314110911/00/M/00/N",
+        "date": "2018-10-01",
+        "currency": "EUR",
+        "subtotal": 286.52,
+        "tax": 54.44,
+        "total": 340.96
+      }
+    },
+    {
+      "file": "real/EN16931_Physiotherapeut.pdf",
+      "kind": "real",
+      "mediaType": "application/pdf",
+      "licence": "ZUGFeRD public test corpus (github.com/ZUGFeRD/corpus), Apache-2.0, all parties fictitious",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Physiotherapeutin",
+        "invoice_number": "R18-31",
+        "date": "2018-10-03",
+        "due_date": "2018-11-21",
+        "currency": "EUR",
+        "subtotal": 380,
+        "tax": 0,
+        "total": 380
+      }
+    },
+    {
+      "file": "real/EN16931_Rabatte.pdf",
+      "kind": "real",
+      "mediaType": "application/pdf",
+      "licence": "ZUGFeRD public test corpus (github.com/ZUGFeRD/corpus), Apache-2.0, all parties fictitious",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Lieferant GmbH",
+        "invoice_number": "471102",
+        "date": "2018-06-05",
+        "currency": "EUR",
+        "subtotal": 193.77,
+        "tax": 21.3,
+        "total": 215.07
+      }
+    },
+    {
+      "file": "real/EN16931_Reisekostenabrechnung.pdf",
+      "kind": "real",
+      "mediaType": "application/pdf",
+      "licence": "ZUGFeRD public test corpus (github.com/ZUGFeRD/corpus), Apache-2.0, all parties fictitious",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Lieferant GmbH",
+        "invoice_number": "280081",
+        "date": "2018-07-13",
+        "currency": "EUR",
+        "subtotal": 214.09,
+        "tax": 16.39,
+        "total": 230.48
+      }
+    },
+    {
+      "file": "real/EN16931_SEPA_Prenotification.pdf",
+      "kind": "real",
+      "mediaType": "application/pdf",
+      "licence": "ZUGFeRD public test corpus (github.com/ZUGFeRD/corpus), Apache-2.0, all parties fictitious",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Lieferant GmbH",
+        "invoice_number": "471102",
+        "date": "2018-03-05",
+        "currency": "EUR",
+        "subtotal": 473,
+        "tax": 56.87,
+        "total": 529.87
+      }
+    },
+    {
+      "file": "real/MustangGnuaccountingBeispielRE-20140519_499.pdf",
+      "kind": "real",
+      "mediaType": "application/pdf",
+      "licence": "ZUGFeRD public test corpus (github.com/ZUGFeRD/corpus), Apache-2.0, all parties fictitious",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Bei Spiel GmbH",
+        "invoice_number": "RE-20140519/499",
+        "date": "2014-05-19",
+        "due_date": "2014-06-09",
+        "currency": "EUR",
+        "subtotal": 496.0,
+        "tax": 63.84,
+        "total": 559.84
+      }
+    },
+    {
+      "file": "real/acme_invoice-42_ZUGFeRD.pdf",
+      "kind": "real",
+      "mediaType": "application/pdf",
+      "licence": "ZUGFeRD public test corpus (github.com/ZUGFeRD/corpus), Apache-2.0, all parties fictitious",
+      "expectedRouted": "review",
+      "truth": {
+        "vendor": "Acme GmbH",
+        "invoice_number": "42",
+        "date": "2014-01-31",
+        "currency": "EUR",
+        "subtotal": 1420.0,
+        "tax": 269.8,
+        "total": 1589.8
+      }
+    },
+    {
+      "file": "real/azure-invoice-1.pdf",
+      "kind": "real",
+      "mediaType": "application/pdf",
+      "licence": "Microsoft Contoso public sample (github.com/Azure-Samples/azure-openai-gpt-4-vision-pdf-extraction-sample), MIT",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "CONTOSO",
+        "invoice_number": "3847193",
+        "date": "2024-05-16",
+        "due_date": "2024-05-24",
+        "total": 1075.7
+      }
+    },
+    {
+      "file": "real/sap-1.pdf",
+      "kind": "real",
+      "mediaType": "application/pdf",
+      "licence": "SAP SE public sample (github.com/SAP-samples/btp-cap-dox-invoice-validation), Apache-2.0",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Locksmithery Alex Dubois",
+        "invoice_number": "3420987413543",
+        "date": "2023-10-30",
+        "currency": "EUR",
+        "total": 186347.62
+      },
+      "note": "CORRECTION 2026-12-08: the vendor is the contractor at the top of the page, NOT SAP SE. These are supplier invoices SAP RECEIVES (SAP-samples/btp-cap-dox-invoice-validation is a vendor-invoice validation scenario; construction line items; 'Project: SAP <site>' is the customer's site). Decisive on sap-1: 'Please transfer the entire amount to the account specified below' -> Luxembourg Bank, IBAN LX88... — the payee is the issuer, and the issuer is in Dudelange, Luxembourg. My original truth (vendor=SAP SE, from the letterhead-looking block) was wrong; the model's answers were right all along."
+    },
+    {
+      "file": "real/sap-2.pdf",
+      "kind": "real",
+      "mediaType": "application/pdf",
+      "licence": "SAP SE public sample (github.com/SAP-samples/btp-cap-dox-invoice-validation), Apache-2.0",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Electric Installations - Urs Schmid",
+        "invoice_number": "5435569865439",
+        "date": "2023-10-05",
+        "currency": "EUR",
+        "total": 36592.33
+      },
+      "note": "CORRECTION 2026-12-08: the vendor is the contractor at the top of the page, NOT SAP SE. These are supplier invoices SAP RECEIVES (SAP-samples/btp-cap-dox-invoice-validation is a vendor-invoice validation scenario; construction line items; 'Project: SAP <site>' is the customer's site). Decisive on sap-1: 'Please transfer the entire amount to the account specified below' -> Luxembourg Bank, IBAN LX88... — the payee is the issuer, and the issuer is in Dudelange, Luxembourg. My original truth (vendor=SAP SE, from the letterhead-looking block) was wrong; the model's answers were right all along."
+    },
+    {
+      "file": "real/sap-3.pdf",
+      "kind": "real",
+      "mediaType": "application/pdf",
+      "licence": "SAP SE public sample (github.com/SAP-samples/btp-cap-dox-invoice-validation), Apache-2.0",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Below Ground Construction - Karl Maier",
+        "invoice_number": "6632559877890",
+        "date": "2023-10-21",
+        "currency": "EUR",
+        "total": 118693.75
+      },
+      "note": "CORRECTION 2026-12-08: the vendor is the contractor at the top of the page, NOT SAP SE. These are supplier invoices SAP RECEIVES (SAP-samples/btp-cap-dox-invoice-validation is a vendor-invoice validation scenario; construction line items; 'Project: SAP <site>' is the customer's site). Decisive on sap-1: 'Please transfer the entire amount to the account specified below' -> Luxembourg Bank, IBAN LX88... — the payee is the issuer, and the issuer is in Dudelange, Luxembourg. My original truth (vendor=SAP SE, from the letterhead-looking block) was wrong; the model's answers were right all along."
+    },
+    {
+      "file": "scans/scan-01.pdf",
+      "kind": "scan",
+      "mediaType": "application/pdf",
+      "licence": "generated (rasterised simulation of a scan)",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Café Lumière",
+        "invoice_number": "FV-2026-1187",
+        "date": "2026-12-03",
+        "currency": "EUR",
+        "subtotal": 24,
+        "tax": 4.8,
+        "total": 28.8
+      },
+      "note": "rasterised from syn-03 at 150dpi quality 60 — the model reads it as an image"
+    },
+    {
+      "file": "scans/scan-02.pdf",
+      "kind": "scan",
+      "mediaType": "application/pdf",
+      "licence": "generated (rasterised simulation of a scan)",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Mountain Gear Co",
+        "invoice_number": "MG-2026-0912",
+        "date": "2026-12-08",
+        "currency": "USD",
+        "subtotal": 523.97,
+        "tax": 36.68,
+        "total": 560.65
+      },
+      "note": "rasterised from syn-07 at 150dpi quality 60 — the model reads it as an image"
+    },
+    {
+      "file": "scans/scan-03.pdf",
+      "kind": "scan",
+      "mediaType": "application/pdf",
+      "licence": "generated (rasterised simulation of a scan)",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Atlas Freight & Logistics",
+        "invoice_number": "AFL-2026-88413",
+        "date": "2026-11-10",
+        "due_date": "2026-12-10",
+        "currency": "EUR",
+        "subtotal": 1102.4,
+        "tax": 209.46,
+        "total": 1311.86
+      },
+      "note": "rasterised from syn-13 at 150dpi quality 60 — the model reads it as an image"
+    },
+    {
+      "file": "synthetic/syn-01.pdf",
+      "kind": "synthetic",
+      "mediaType": "application/pdf",
+      "licence": "generated for this test set (original, no third-party content)",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Acme Paper Co",
+        "invoice_number": "INV-2026-0042",
+        "date": "2026-12-01",
+        "due_date": "2026-12-31",
+        "currency": "USD",
+        "subtotal": 213,
+        "tax": 17.04,
+        "total": 230.04
+      }
+    },
+    {
+      "file": "synthetic/syn-02.pdf",
+      "kind": "synthetic",
+      "mediaType": "application/pdf",
+      "licence": "generated for this test set (original, no third-party content)",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Nordic Timber Ltd",
+        "invoice_number": "2026/1288",
+        "date": "2026-11-15",
+        "currency": "EUR",
+        "subtotal": 613.5,
+        "tax": 147.24,
+        "total": 760.74
+      }
+    },
+    {
+      "file": "synthetic/syn-03.pdf",
+      "kind": "synthetic",
+      "mediaType": "application/pdf",
+      "licence": "generated for this test set (original, no third-party content)",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Café Lumière",
+        "invoice_number": "FV-2026-1187",
+        "date": "2026-12-03",
+        "currency": "EUR",
+        "subtotal": 24,
+        "tax": 4.8,
+        "total": 28.8
+      }
+    },
+    {
+      "file": "synthetic/syn-04.pdf",
+      "kind": "synthetic",
+      "mediaType": "application/pdf",
+      "licence": "generated for this test set (original, no third-party content)",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Bright & Smiley Ltd",
+        "invoice_number": "BS-10299",
+        "date": "2026-10-20",
+        "due_date": "2026-11-20",
+        "currency": "GBP",
+        "subtotal": 460,
+        "tax": 92,
+        "total": 552
+      }
+    },
+    {
+      "file": "synthetic/syn-05.pdf",
+      "kind": "synthetic",
+      "mediaType": "application/pdf",
+      "licence": "generated for this test set (original, no third-party content)",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Sunrise Bakery LLC",
+        "invoice_number": "2026-3341",
+        "date": "2026-12-05",
+        "currency": "USD",
+        "subtotal": 103.5,
+        "tax": 0,
+        "total": 103.5
+      }
+    },
+    {
+      "file": "synthetic/syn-06.pdf",
+      "kind": "synthetic",
+      "mediaType": "application/pdf",
+      "licence": "generated for this test set (original, no third-party content)",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Delta Print Works",
+        "invoice_number": "DPW-77812",
+        "date": "2026-11-02",
+        "due_date": "2026-12-02",
+        "currency": "USD",
+        "subtotal": 545,
+        "tax": 43.6,
+        "total": 588.6
+      }
+    },
+    {
+      "file": "synthetic/syn-07.pdf",
+      "kind": "synthetic",
+      "mediaType": "application/pdf",
+      "licence": "generated for this test set (original, no third-party content)",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Mountain Gear Co",
+        "invoice_number": "MG-2026-0912",
+        "date": "2026-12-08",
+        "currency": "USD",
+        "subtotal": 523.97,
+        "tax": 36.68,
+        "total": 560.65
+      }
+    },
+    {
+      "file": "synthetic/syn-08.pdf",
+      "kind": "synthetic",
+      "mediaType": "application/pdf",
+      "licence": "generated for this test set (original, no third-party content)",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Verde Landscaping",
+        "invoice_number": "VL-0455",
+        "date": "2026-09-30",
+        "currency": "EUR",
+        "subtotal": 400,
+        "tax": 84,
+        "total": 484
+      }
+    },
+    {
+      "file": "synthetic/syn-09.pdf",
+      "kind": "synthetic",
+      "mediaType": "application/pdf",
+      "licence": "generated for this test set (original, no third-party content)",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Pixel Perfect Studio",
+        "invoice_number": "PPS-2026-12-007",
+        "date": "2026-12-01",
+        "due_date": "2026-12-15",
+        "currency": "USD",
+        "subtotal": 1250,
+        "tax": 100,
+        "total": 1350
+      }
+    },
+    {
+      "file": "synthetic/syn-10.pdf",
+      "kind": "synthetic",
+      "mediaType": "application/pdf",
+      "licence": "generated for this test set (original, no third-party content)",
+      "expectedRouted": "review",
+      "truth": {
+        "vendor": "Office Depot Plus",
+        "invoice_number": "OD-99231",
+        "date": "2026-11-25",
+        "currency": "USD",
+        "subtotal": 388,
+        "tax": 27.94,
+        "total": 377.14
+      },
+      "note": "discount invoice — subtotal+tax≠total on purpose; the arithmetic check must send it to Review"
+    },
+    {
+      "file": "synthetic/syn-11.pdf",
+      "kind": "synthetic",
+      "mediaType": "application/pdf",
+      "licence": "generated for this test set (original, no third-party content)",
+      "expectedRouted": "review",
+      "truth": {
+        "vendor": "Harbor Coffee Roasters",
+        "invoice_number": "",
+        "date": "2026-12-02",
+        "currency": "USD",
+        "subtotal": 420,
+        "tax": 33.6,
+        "total": 453.6
+      },
+      "note": "no invoice number printed — required field empty; must land in Review"
+    },
+    {
+      "file": "synthetic/syn-12.pdf",
+      "kind": "synthetic",
+      "mediaType": "application/pdf",
+      "licence": "generated for this test set (original, no third-party content)",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Quick Valet Car Wash",
+        "invoice_number": "QV-3321",
+        "date": "2026-12-06",
+        "currency": "USD",
+        "total": 35
+      },
+      "note": "total only — the arithmetic check does not apply"
+    },
+    {
+      "file": "synthetic/syn-13.pdf",
+      "kind": "synthetic",
+      "mediaType": "application/pdf",
+      "licence": "generated for this test set (original, no third-party content)",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Atlas Freight & Logistics",
+        "invoice_number": "AFL-2026-88413",
+        "date": "2026-11-10",
+        "due_date": "2026-12-10",
+        "currency": "EUR",
+        "subtotal": 1102.4,
+        "tax": 209.46,
+        "total": 1311.86
+      }
+    },
+    {
+      "file": "synthetic/syn-14.pdf",
+      "kind": "synthetic",
+      "mediaType": "application/pdf",
+      "licence": "generated for this test set (original, no third-party content)",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Green Leaf Nursery",
+        "invoice_number": "GLN-118",
+        "date": "2026-04-12",
+        "currency": "GBP",
+        "subtotal": 130.97,
+        "tax": 26.19,
+        "total": 157.16
+      }
+    },
+    {
+      "file": "synthetic/syn-15.pdf",
+      "kind": "synthetic",
+      "mediaType": "application/pdf",
+      "licence": "generated for this test set (original, no third-party content)",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Coastal Dental Partners",
+        "invoice_number": "CDP-2026-4471",
+        "date": "2026-12-04",
+        "due_date": "2027-01-04",
+        "currency": "USD",
+        "subtotal": 470,
+        "tax": 0,
+        "total": 470
+      }
+    },
+    {
+      "file": "synthetic/syn-16.pdf",
+      "kind": "synthetic",
+      "mediaType": "application/pdf",
+      "licence": "generated for this test set (original, no third-party content)",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Metro Office Supplies",
+        "invoice_number": "MOS-2026-120101",
+        "date": "2026-12-01",
+        "currency": "USD",
+        "subtotal": 643,
+        "tax": 51.44,
+        "total": 694.44
+      }
+    },
+    {
+      "file": "synthetic/syn-17.pdf",
+      "kind": "synthetic",
+      "mediaType": "application/pdf",
+      "licence": "generated for this test set (original, no third-party content)",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Sakura Sushi Train",
+        "invoice_number": "SST-0092",
+        "date": "2026-12-07",
+        "currency": "GBP",
+        "subtotal": 43,
+        "tax": 8.6,
+        "total": 51.6
+      }
+    },
+    {
+      "file": "synthetic/syn-18.pdf",
+      "kind": "synthetic",
+      "mediaType": "application/pdf",
+      "licence": "generated for this test set (original, no third-party content)",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "IronClad Welding & Fabrication",
+        "invoice_number": "IW-2026-0342",
+        "date": "2026-11-18",
+        "due_date": "2026-12-18",
+        "currency": "GBP",
+        "subtotal": 1135,
+        "tax": 227,
+        "total": 1362
+      }
+    },
+    {
+      "file": "synthetic/syn-19.pdf",
+      "kind": "synthetic",
+      "mediaType": "application/pdf",
+      "licence": "generated for this test set (original, no third-party content)",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Aurora Web Services",
+        "invoice_number": "AWS-INV-2026-12-014",
+        "date": "2026-12-01",
+        "due_date": "2026-12-08",
+        "currency": "EUR",
+        "subtotal": 295,
+        "tax": 61.95,
+        "total": 356.95
+      }
+    },
+    {
+      "file": "synthetic/syn-20.pdf",
+      "kind": "synthetic",
+      "mediaType": "application/pdf",
+      "licence": "generated for this test set (original, no third-party content)",
+      "expectedRouted": "main",
+      "truth": {
+        "vendor": "Pinecone Property Maintenance",
+        "invoice_number": "PPM-0771",
+        "date": "2026-10-05",
+        "currency": "USD",
+        "subtotal": 330,
+        "tax": 26.4,
+        "total": 356.4
+      }
+    }
+  ]
+}

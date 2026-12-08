@@ -1,0 +1,28 @@
+{
+  "name": "doc-extractor",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Invoice/document data extractor — PDFs and emails in, Google Sheets rows out, low-confidence rows to a Review tab",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@openrouter/ai-sdk-provider": "3.1.0",
+    "ai": "7.1.1",
+    "googleapis": "191.0.0",
+    "imapflow": "2.12.2",
+    "nodemailer": "10.6.4",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22",
+    "@types/nodemailer": "8.0.2",
+    "pdf-lib": "1.17.1",
+    "tsx": "4.23.15",
+    "typescript": "^5",
+    "vitest": "5.1.2"
+  }
+}

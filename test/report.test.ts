@@ -1,0 +1,113 @@
+// the daily report: who it goes to, through what, and what it says. No sockets:
+// the transport is injected or inspected lazily (nodemailer's createTransport opens nothing
+// until sendMail). Env vars are set and cleaned per test so the paths stay isolated.
+
+import { describe, it, expect, afterEach } from "vitest";
+import type { Transporter } from "nodemailer";
+import { sendReport, resolveTransport, reportBody } from "../src/report.js";
+import { DEFAULT_FIELDS, type ClientConfig } from "../src/config.js";
+
+const counts = { processed: 3, toReview: 1, failed: 0, skipped: 2 };
+
+const base: ClientConfig = {
+  client: "acme",
+  source: { kind: "folder", path: "/tmp/x", extensions: [".pdf"] },
+  fields: DEFAULT_FIELDS,
+  sheet: { id: "s", mainTab: "Invoices", reviewTab: "Review", serviceAccountFile: "/tmp/sa.json" },
+  confidenceThreshold: 0.8,
+};
+
+const withReport = (extra: Partial<NonNullable<ClientConfig["report"]>> = {}): ClientConfig => ({
+  ...base,
+  report: { emailTo: "owner@acme.example", ...extra },
+});
+
+const savedEnv = { ...process.env };
+afterEach(() => {
+  process.env = { ...savedEnv };
+});
+
+function fakeTransport() {
+  const sent: { from?: unknown; to?: unknown; subject?: unknown; text?: unknown }[] = [];
+  const t = {
+    sendMail: async (msg: { from?: unknown; to?: unknown; subject?: unknown; text?: unknown }) => {
+      sent.push(msg);
+      return { messageId: "test-message-id" };
+    },
+  };
+  return { transport: t as unknown as Transporter, sent };
+}
+
+describe("resolveTransport — who and through what", () => {
+  it("no report configured → a named reason, not a crash", () => {
+    const r = resolveTransport({ config: base });
+    expect("reason" in r && r.reason).toMatch(/no report configured/);
+  });
+
+  it("the client's SMTP block: password by env-var name, never in the config", () => {
+    process.env.ACME_SMTP_PW = "hunter2";
+    const r = resolveTransport({ config: withReport({ smtp: { host: "smtp.acme.example", port: 465, user: "bot@acme.example", passwordEnv: "ACME_SMTP_PW" } }) });
+    expect("transport" in r).toBe(true);
+    if ("transport" in r) {
+      const opts = (r.transport as unknown as { options: { host: string; port: number; auth: { user: string } } }).options;
+      expect(opts.host).toBe("smtp.acme.example");
+      expect(opts.port).toBe(465);
+      expect(opts.auth.user).toBe("bot@acme.example");
+      expect(r.to).toBe("owner@acme.example");
+      expect(r.from).toBe("bot@acme.example");
+    }
+  });
+
+  it("a missing SMTP password is a named reason — the report is skipped, not guessed", () => {
+    const r = resolveTransport({ config: withReport({ smtp: { host: "smtp.acme.example", port: 465, user: "bot@acme.example", passwordEnv: "ACME_SMTP_PW" } }) });
+    expect("reason" in r && r.reason).toMatch(/ACME_SMTP_PW is not set/);
+  });
+
+  it("the test relay path: docx.env's SMTP_HOST + REPORT_TEST_TO (documented in the PR)", () => {
+    process.env.SMTP_HOST = "smtp.test.example";
+    process.env.SMTP_PORT = "465";
+    process.env.REPORT_TEST_TO = "report@example.com";
+    const r = resolveTransport({ config: withReport() });
+    expect("transport" in r).toBe(true);
+    if ("transport" in r) {
+      expect(r.to).toBe("report@example.com");
+      expect((r.transport as unknown as { options: { host: string } }).options.host).toBe("smtp.test.example");
+    }
+  });
+
+  it("neither a config block nor the test relay → a named reason", () => {
+    delete process.env.SMTP_HOST;
+    const r = resolveTransport({ config: withReport() });
+    expect("reason" in r && r.reason).toMatch(/no SMTP configured/);
+  });
+});
+
+describe("sendReport — the mail itself", () => {
+  it("sends to the configured owner with the client and the date in the subject", async () => {
+    const { transport, sent } = fakeTransport();
+    const r = await sendReport({ config: withReport(), counts, transport });
+    expect(r.sent).toBe(true);
+    expect(r.to).toBe("owner@acme.example");
+    expect(sent).toHaveLength(1);
+    expect(String(sent[0].subject)).toContain("acme");
+    expect(String(sent[0].text)).toContain("processed: 3");
+    expect(String(sent[0].text)).toContain("to review: 1");
+    expect(String(sent[0].text)).toContain("failed: 0");
+  });
+
+  it("no report configured → sent false with the reason; no mail", async () => {
+    const { transport, sent } = fakeTransport();
+    const r = await sendReport({ config: base, counts, transport });
+    expect(r.sent).toBe(false);
+    expect(sent).toHaveLength(0);
+  });
+});
+
+describe("reportBody", () => {
+  it("carries the spec's counts: processed / to review / failed", () => {
+    const body = reportBody("acme", counts);
+    expect(body).toContain("processed: 3");
+    expect(body).toContain("to review: 1");
+    expect(body).toContain("failed: 0");
+  });
+});
