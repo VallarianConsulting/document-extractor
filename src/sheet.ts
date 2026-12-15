@@ -19,6 +19,8 @@ export interface SheetClient {
   getColumn(sheetId: string, tab: string, columnIndex: number): Promise<string[]>;
   /** Append rows; returns the 1-based Sheet row number of each appended row. */
   appendRows(sheetId: string, tab: string, rows: (string | number)[][]): Promise<number[]>;
+  /** The internal gid of a tab — the #gid= part of the review-tab row links (FR-008). */
+  sheetIdFor(sheetId: string, tab: string): Promise<number>;
 }
 
 /** The real googleapis client. The service-account key file is the client's — the setup kit
@@ -73,16 +75,33 @@ export function realSheetClient(serviceAccountFile: string): SheetClient {
       const start = m ? Number(m[1]) : 0;
       return rows.map((_, i) => start + i);
     },
+    async sheetIdFor(sheetId, tab) {
+      const res = await sheets.spreadsheets.get({ spreadsheetId: sheetId });
+      const found = (res.data.sheets ?? []).find(
+        (s) => String(s.properties?.title ?? "") === tab,
+      );
+      const id = found?.properties?.sheetId;
+      if (typeof id !== "number") throw new Error(`sheet tab not found: ${tab}`);
+      return id;
+    },
   };
 }
 
 /** Header row: the client's fields, then the bookkeeping the spec requires. */
 export function headersFor(config: ClientConfig): string[] {
-  return [...config.fields.map((f) => f.name), "source_link", "doc_hash", "review_reason", "processed_at"];
+  return [
+    ...config.fields.map((f) => f.name),
+    "source_link",
+    "doc_hash",
+    "review_reason",
+    "processed_at",
+    "Resolved",
+  ];
 }
 
 /** One row's cells: the fields (line items as a JSON string, per the spec), then the
- *  source link (ALWAYS stored), the hash, the review reason (Review rows), the timestamp. */
+ *  source link (ALWAYS stored), the hash, the review reason (Review rows), the timestamp, and the
+ *  Resolved checkbox (blank = unresolved, FR-007). */
 export function rowFor(o: {
   config: ClientConfig;
   result: ExtractResult;
@@ -96,6 +115,7 @@ export function rowFor(o: {
     o.docHash,
     result.routed === "review" ? result.reason ?? "" : "",
     new Date().toISOString(),
+    "", // Resolved: blank means unresolved (FR-007); a human ticks it when the row is handled.
   ];
 }
 
@@ -122,6 +142,32 @@ export async function existingHashes(client: SheetClient, config: ClientConfig):
     client.getColumn(config.sheet.id, config.sheet.reviewTab, idx).catch(() => [] as string[]),
   ]);
   return [...main, ...review].filter(Boolean);
+}
+
+/** The Review rows that are still unresolved: the Resolved column is blank. Returns the file name
+ *  (from the source link) and the date the row was processed, for the report's "still waiting
+ *  since" flag (FR-006). A row that has been moved or deleted is no longer in the tab, so it does
+ *  not appear here — it counts as resolved (FR-007). */
+export async function unresolvedReviewRows(
+  client: SheetClient,
+  config: ClientConfig,
+): Promise<{ file: string; since: string }[]> {
+  const n = config.fields.length;
+  const [sources, processed, resolved] = await Promise.all([
+    client.getColumn(config.sheet.id, config.sheet.reviewTab, n).catch(() => [] as string[]),
+    client.getColumn(config.sheet.id, config.sheet.reviewTab, n + 3).catch(() => [] as string[]),
+    client.getColumn(config.sheet.id, config.sheet.reviewTab, n + 4).catch(() => [] as string[]),
+  ]);
+  const out: { file: string; since: string }[] = [];
+  for (let i = 1; i < sources.length; i++) {
+    if ((resolved[i] ?? "").trim() !== "") continue; // the Resolved column is ticked — resolved
+    const sourceLink = sources[i] ?? "";
+    if (!sourceLink) continue;
+    const file = sourceLink.split("/").pop() ?? sourceLink;
+    const since = (processed[i] ?? "").slice(0, 10); // the date part of the ISO timestamp
+    out.push({ file, since });
+  }
+  return out;
 }
 
 /** Write one extracted document to its tab. Returns where it landed (tab + row) for the state file. */

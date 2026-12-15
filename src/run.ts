@@ -6,6 +6,11 @@
 // A document that cannot be read counts as FAILED (it never becomes a row). A document the model
 // cannot read is a REVIEW row (the off-state rule) — not a failure, not a crash. One bad document
 // never stops the run.
+//
+// The daily report needs more than counts. Alongside them the run collects, per document, the
+// file name and — for a review row — the reason and the Review-tab row number, or — for a failure
+// — the error. That detail goes into the caller-supplied `details` accumulator so the report can
+// list what needs attention; a caller that does not pass it is unaffected.
 
 import type { ClientConfig } from "./config.js";
 import { extractDocument, type GenerateFn } from "./extract.js";
@@ -24,6 +29,27 @@ export type RunCounts = {
   skipped: number;
 };
 
+/** One document the run routed to review — what the daily report's review list needs. */
+export type ReviewDetail = {
+  /** The file name (basename of the document's path). */
+  file: string;
+  /** The raw review reason from extraction; the report maps it to plain words. */
+  reason: string;
+  /** The 1-based row number the document landed on in the Review tab. */
+  sheetRow: number;
+  /** True when the Review row was deleted before the email was built: the report then shows the
+   *  document by name only, with no link (FR-012). */
+  rowDeleted?: boolean;
+};
+
+/** One document the run could not process — what the daily report's failed list needs. */
+export type FailedDetail = {
+  /** The file name (basename of the document's path). */
+  file: string;
+  /** Why it failed, in the extractor's own words. */
+  error: string;
+};
+
 export type RunDeps = {
   config: ClientConfig;
   statePath: string;
@@ -33,6 +59,9 @@ export type RunDeps = {
   sheet?: SheetClient;
   /** Injectable so tests never call the model; defaults to the real generateObject path. */
   generate?: GenerateFn;
+  /** Optional accumulator the caller provides: runClient fills review[] and failed[] with the
+   *  per-document details the daily report needs. A caller that omits it is unaffected. */
+  details?: { review: ReviewDetail[]; failed: FailedDetail[] };
 };
 
 export async function runClient(o: RunDeps): Promise<RunCounts> {
@@ -40,6 +69,7 @@ export async function runClient(o: RunDeps): Promise<RunCounts> {
   const sheet = o.sheet ?? realSheetClient(config.sheet.serviceAccountFile);
   const state = loadState(o.statePath);
   const counts: RunCounts = { processed: 0, toReview: 0, failed: 0, skipped: 0 };
+  const details = o.details ?? { review: [], failed: [] };
 
   // The Sheet's hash column is read ONCE per run — the idempotency backup that survives a wiped
   // state file. If the Sheet is unreachable this run, the local state still dedupes.
@@ -52,8 +82,10 @@ export async function runClient(o: RunDeps): Promise<RunCounts> {
 
   const docs = await o.listDocs();
   for (const doc of docs) {
+    const file = doc.path.split("/").pop() ?? doc.path;
     if (doc.unreadable) {
       counts.failed++;
+      details.failed.push({ file, error: "the file could not be read" });
       continue;
     }
     if (shouldSkip(state, sheetHashes, doc.hash)) {
@@ -66,10 +98,14 @@ export async function runClient(o: RunDeps): Promise<RunCounts> {
       record(state, doc.hash, where.tab, where.row);
       saveState(o.statePath, state); // after every document — a crash mid-run loses no dedupe
       if (result.routed === "main") counts.processed++;
-      else counts.toReview++;
-    } catch {
+      else {
+        counts.toReview++;
+        details.review.push({ file, reason: result.reason ?? "", sheetRow: where.row });
+      }
+    } catch (e) {
       // The Sheet refused this row (down, permissions). Counted as failed; the run goes on.
       counts.failed++;
+      details.failed.push({ file, error: String((e as Error)?.message ?? e) });
     }
   }
   return counts;

@@ -3,7 +3,7 @@
 // proves the real wiring — Sheet URL in the PR).
 
 import { describe, it, expect } from "vitest";
-import { headersFor, rowFor, existingHashes, writeRow, type SheetClient } from "../src/sheet.js";
+import { headersFor, rowFor, existingHashes, unresolvedReviewRows, writeRow, type SheetClient } from "../src/sheet.js";
 import type { ExtractResult } from "../src/extract.js";
 import { DEFAULT_FIELDS, type ClientConfig } from "../src/config.js";
 
@@ -48,14 +48,23 @@ function fakeClient(opts: { columns?: Record<string, string[]>; nextRow?: number
       appended.push({ tab, rows });
       return rows.map((_, i) => (opts.nextRow ?? 2) + i);
     },
+    async sheetIdFor() {
+      return 0;
+    },
   };
   return { client, appended, ensured };
 }
 
 describe("the Sheet row", () => {
-  it("headers are the client's fields plus source_link, doc_hash, review_reason, processed_at", () => {
-    expect(headersFor(config).slice(-4)).toEqual(["source_link", "doc_hash", "review_reason", "processed_at"]);
-    expect(headersFor(config)).toHaveLength(DEFAULT_FIELDS.length + 4);
+  it("headers are the client's fields plus source_link, doc_hash, review_reason, processed_at, Resolved", () => {
+    expect(headersFor(config).slice(-5)).toEqual([
+      "source_link",
+      "doc_hash",
+      "review_reason",
+      "processed_at",
+      "Resolved",
+    ]);
+    expect(headersFor(config)).toHaveLength(DEFAULT_FIELDS.length + 5);
   });
 
   it("a main row carries every field, the source link, and the hash — no reason", () => {
@@ -79,6 +88,53 @@ describe("the Sheet row", () => {
     const review = { ...goodResult, routed: "review" as const, reason: "vendor: required field is empty" };
     const row = rowFor({ config, result: review, sourceLink: "s", docHash: "h" });
     expect(row[DEFAULT_FIELDS.length + 2]).toBe("vendor: required field is empty");
+  });
+
+  it("R: FR-007 the Review tab carries a Resolved column, blank meaning unresolved", () => {
+    const headers = headersFor(config);
+    expect(headers).toContain("Resolved");
+    const review = { ...goodResult, routed: "review" as const, reason: "vendor: required field is empty" };
+    const row = rowFor({ config, result: review, sourceLink: "s", docHash: "h" });
+    // The Resolved cell is the last column and starts blank: the row is unresolved until a human ticks it.
+    expect(row[headers.length - 1]).toBe("");
+  });
+
+  it("R: FR-006 unresolvedReviewRows reads the still-unresolved Review rows", async () => {
+    // A fake Review tab: source_link, processed_at, Resolved. Row 2 is unresolved, row 3 is resolved.
+    const columns: Record<number, string[]> = {
+      [DEFAULT_FIELDS.length]: ["source_link", "folder://docs/a.pdf", "folder://docs/b.pdf"],
+      [DEFAULT_FIELDS.length + 3]: ["processed_at", "2026-12-14T09:00:00.000Z", "2026-12-15T09:00:00.000Z"],
+      [DEFAULT_FIELDS.length + 4]: ["Resolved", "", "yes"],
+    };
+    const client: SheetClient = {
+      ensureTab: async () => {},
+      getColumn: async (_id, _tab, idx) => columns[idx] ?? [],
+      appendRows: async () => [],
+      sheetIdFor: async () => 0,
+    };
+    const rows = await unresolvedReviewRows(client, config);
+    expect(rows).toEqual([{ file: "a.pdf", since: "2026-12-14" }]);
+  });
+
+  it("R: FR-007 a row that was moved or deleted off the Review tab counts as resolved", async () => {
+    // The Review tab once held a.pdf and b.pdf, both unresolved. b.pdf has since been moved or
+    // deleted, so it is no longer in the tab — only a.pdf remains, still unresolved. The report's
+    // "still waiting" list must show a.pdf and NOT b.pdf: b counts as resolved.
+    const columns: Record<number, string[]> = {
+      [DEFAULT_FIELDS.length]: ["source_link", "folder://docs/a.pdf"],
+      [DEFAULT_FIELDS.length + 3]: ["processed_at", "2026-12-14T09:00:00.000Z"],
+      [DEFAULT_FIELDS.length + 4]: ["Resolved", ""],
+    };
+    const client: SheetClient = {
+      ensureTab: async () => {},
+      getColumn: async (_id, _tab, idx) => columns[idx] ?? [],
+      appendRows: async () => [],
+      sheetIdFor: async () => 0,
+    };
+    const rows = await unresolvedReviewRows(client, config);
+    expect(rows).toEqual([{ file: "a.pdf", since: "2026-12-14" }]);
+    // b.pdf is gone from the tab, so it is not flagged as still waiting — it counts as resolved.
+    expect(rows.map((r) => r.file)).not.toContain("b.pdf");
   });
 });
 
@@ -118,6 +174,9 @@ describe("existingHashes — the idempotency backup", () => {
       },
       async appendRows() {
         return [];
+      },
+      async sheetIdFor() {
+        return 0;
       },
     };
     const hashes = await existingHashes(client, config);
