@@ -1,0 +1,76 @@
+name: trace
+
+# VAL-1419 Principle II — the traceability gate. Runs on every pull request:
+# the offline unit suite (each failure class proven by a fixture), then the
+# derived trace check over the PR's own commits. Flags are comments, not fails.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  trace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: install
+        run: npm ci
+
+      - name: unit suite (every failure class has a fixture)
+        run: npx vitest run
+
+      - name: trace check (derived report, never typed)
+        run: |
+          node scripts/trace/collect.mjs \
+            --base "${{ github.event.pull_request.base.sha }}" \
+            --head "${{ github.event.pull_request.head.sha }}" \
+            --report-out trace-report.txt \
+            --json-out trace-result.json
+          rc=$?
+          if [ -f trace-report.txt ]; then
+            {
+              echo '## Trace report (derived)'
+              echo '```'
+              cat trace-report.txt
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+          exit $rc
+
+      - name: comment area flags (a human decision, never a fail)
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let result;
+            try { result = JSON.parse(fs.readFileSync('trace-result.json', 'utf8')); }
+            catch { core.info('no trace result (collector did not run)'); return; }
+            if (!result.flags || result.flags.length === 0) {
+              core.info('no area flags');
+              return;
+            }
+            const body = [
+              '### Trace: spec\u2019d area touched without its spec',
+              '',
+              'These files sit inside a spec\u2019s declared `paths:` area, but the PR does not touch that spec.',
+              'A human decides: update the spec, or record why the area changed without it.',
+              '',
+              ...result.flags.map((f) => `- **${f.spec}**: ${f.files.join(', ')}`),
+            ].join('\n');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body,
+            });
