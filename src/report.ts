@@ -169,7 +169,7 @@ function reviewTabLink(opts: ReportOptions): string {
 export function reportBody(client: string, c: RunCounts, review: ReviewDetail[] = [], failed: FailedDetail[] = [], opts: ReportOptions = {}): string {
   let body =
     `doc-extractor daily report — ${client}\n` +
-    `${new Date().toISOString()}\n\n` +
+    `${new Date().toISOString().slice(0, 19)}\n\n` +
     `processed: ${c.processed}\n` +
     `to review: ${c.toReview}\n` +
     `failed: ${c.failed}\n` +
