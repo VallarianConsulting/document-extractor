@@ -245,4 +245,27 @@ describe("the review and failed lists (spec 001)", () => {
     expect(body).not.toContain("Review tab, row 7");
     expect(body).not.toContain("#gid=");
   });
+
+  it("R: FR-013 the report carries no decimals, percentages, amounts, or personal data", () => {
+    const pii: ReviewDetail[] = [
+      { file: "invoice-42.pdf", reason: "date: confidence 0.60 is below the threshold 0.8", sheetRow: 2 },
+      { file: "scan.pdf", reason: "vendor: required field is empty", sheetRow: 3 },
+    ];
+    const failedPii: FailedDetail[] = [{ file: "broken.pdf", error: "the file could not be read" }];
+    const body = reportBody("acme", { processed: 3, toReview: 2, failed: 1, skipped: 0 }, pii, failedPii, {
+      spreadsheetUrl: "https://docs.google.com/spreadsheets/d/abc/edit",
+      reviewGid: 0,
+    });
+    // The data lines (the review + failed lists) carry no decimals, percentages, or amounts.
+    const dataLines = body.split("\n").filter((l) => l.trim().startsWith("-"));
+    expect(dataLines.length).toBeGreaterThan(0);
+    for (const line of dataLines) {
+      expect(line).not.toMatch(/\d+\.\d+/); // no decimals (the confidence scores are gone)
+      expect(line).not.toContain("%"); // no percentages
+      expect(line).not.toMatch(/[$€£]/); // no currency amounts
+    }
+    // The only document-specific content is the file name and the plain-word reason.
+    expect(body).toContain("invoice-42.pdf");
+    expect(body).toContain("invoice date unclear");
+  });
 });
