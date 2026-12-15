@@ -60,14 +60,24 @@ jobs:
               core.info('no area flags');
               return;
             }
-            const body = [
+            const area = result.flags.filter((f) => f.kind !== 'docs');
+            const docs = result.flags.filter((f) => f.kind === 'docs');
+            const lines = [];
+            if (area.length) lines.push(
               '### Trace: spec\u2019d area touched without its spec',
               '',
               'These files sit inside a spec\u2019s declared `paths:` area, but the PR does not touch that spec.',
               'A human decides: update the spec, or record why the area changed without it.',
               '',
-              ...result.flags.map((f) => `- **${f.spec}**: ${f.files.join(', ')}`),
-            ].join('\n');
+              ...area.map((f) => `- **${f.spec}**: ${f.files.join(', ')}`),
+              '');
+            if (docs.length) lines.push(
+              '### Trace: documentation-only commits (flagged, not failed)',
+              '',
+              'These commits touch only documentation outside every spec\u2019s area, so they carry no task.',
+              '',
+              ...docs.map((f) => `- \`${String(f.commit).slice(0, 7)}\`: ${f.files.join(', ')}`));
+            const body = lines.join('\n');
             await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo: context.repo.repo,

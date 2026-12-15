@@ -26,6 +26,7 @@ Type: build
 - **FR-012**: When a Review row is deleted before the email is built, the report shall show the document by name only, with no link.
 - **FR-013**: The report shall contain no decimals, percentages, document contents, amounts, or personal data beyond the file name and the plain-word reason.
 - **FR-014**: The report shall turn each raw reason into plain words (field + problem, e.g. "invoice date unclear"); an unknown reason shall give "reason not recorded".
+- **FR-015**: When a commit carries no valid Task trailer and every file it changes is documentation (extension .md, .adoc, .txt or .rst) outside every spec's declared paths, the trace check shall flag the commit for a human decision instead of failing it. (Ported from spec-driven-delivery's documentation-only rule; Kira-prime, 2026-12-15.)
 
 ## Behavior
 When the daily run finishes, the business owner (or whoever the report goes to) gets the usual email. Below the counts, it now has a "Needs your review" list with one line per document routed to review: the file name, then the reason in plain words (e.g. "invoice date unclear", "total missing"), then a link to its row in the Review tab. If nothing went to review, the list doesn't appear. Failed documents get their own short list with the error in plain words. The counts stay exactly as they are.

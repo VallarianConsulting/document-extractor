@@ -20,8 +20,10 @@
 //   5. requirement-without-test a requirement has no tagged test
 //   6. orphan-test              a test is tagged to a requirement no spec defines
 //
-// And one thing that is NOT a failure: a PR touching a spec'd area without
-// touching that spec is FLAGGED for a human decision (brief research item 9).
+// And two things that are NOT failures: a PR touching a spec'd area without
+// touching that spec is FLAGGED for a human decision (brief research item 9),
+// and a trailer-less commit touching only documentation outside every spec's
+// paths is FLAGGED, not failed (FR-015, Kira-prime 2026-12-15).
 //
 // The trace report is DERIVED from the parsed ids (grep of spec/tasks/commits/
 // tests), never hand-typed (brief research item 8).
@@ -82,11 +84,24 @@ export function parseAreas(specText) {
   return areas;
 }
 
+// FR-016 in spec-driven-delivery (Cyber fix, 2026-12-15), ported here as
+// FR-015 (Kira-prime, 2026-12-15): documentation is an EXTENSION
+// (.md .adoc .txt .rst), wherever it lives. A file under docs/ without a
+// documentation extension (docs/notes.js) is code, not documentation.
+const DOC_FILE_RE = /\.(md|adoc|txt|rst)$/i;
+const isDocFile = (f) => DOC_FILE_RE.test(f);
+// FR-015: a commit whose every changed file is documentation outside every
+// spec's declared paths is flagged for a human decision, not failed
+// (Kira-prime, 2026-12-15). Ported from spec-driven-delivery's FR-016.
+const isDocsOnlyCommit = (c, allAreas) =>
+  Array.isArray(c.files) && c.files.length > 0 &&
+  c.files.every((f) => isDocFile(f) && !allAreas.some((a) => f.startsWith(a)));
+
 /**
  * @param {object} input
  * @param {Array<{specText: string, tasksText?: string, decisionsText?: string,
  *               areas?: string[], specFile?: string, name?: string}>} input.specs
- * @param {Array<{sha: string, taskTrailer: string|null}>} input.commits
+ * @param {Array<{sha: string, taskTrailer: string|null, files?: string[]}>} input.commits
  * @param {string[]} input.testTags          requirement ids carried by test tags
  * @param {string[]} input.changedFiles      repo-relative paths the PR touches
  * @returns {{ok: boolean, failures: Array<{rule: string, message: string}>,
@@ -182,16 +197,34 @@ export function checkTraceability({ specs, commits = [], testTags = [], changedF
   }
 
   // -- commit trailers ---------------------------------------------------------------
+  // FR-015 (ported from spec-driven-delivery's FR-016, Kira-prime 2026-12-15):
+  // a commit that would trip a trailer rule but touches only documentation
+  // outside every spec's declared paths is flagged for a human decision, not
+  // failed. A marketing line is not a requirement; the flag is where a human
+  // records that decision.
+  const allAreas = [...new Set(norm.flatMap((s) => s.areas))];
   for (const c of commits) {
+    // Which trailer rule (if any) would this commit trip?
+    let trailerRule = null;
+    let trailerMessage = '';
     if (!c.taskTrailer) {
-      failures.push({ rule: 'commit-without-task', message: `Commit ${c.sha} has no "Task: T-###" trailer.` });
+      trailerRule = 'commit-without-task';
+      trailerMessage = `Commit ${c.sha} has no "Task: T-###" trailer.`;
     } else if (!allTasks.has(c.taskTrailer)) {
-      failures.push({ rule: 'commit-task-unknown', message: `Commit ${c.sha} references ${c.taskTrailer}, which is not in any tasks.md.` });
+      trailerRule = 'commit-task-unknown';
+      trailerMessage = `Commit ${c.sha} references ${c.taskTrailer}, which is not in any tasks.md.`;
     } else if (allTasks.get(c.taskTrailer).requirements.length === 0) {
       // Orphans in the other direction, at the commit: the trailer names a real
       // task, but that task maps to no requirement — the commit traces to nothing.
-      failures.push({ rule: 'commit-without-requirement', message: `Commit ${c.sha} traces to ${c.taskTrailer}, which maps to no requirement.` });
+      trailerRule = 'commit-without-requirement';
+      trailerMessage = `Commit ${c.sha} traces to ${c.taskTrailer}, which maps to no requirement.`;
     }
+    if (!trailerRule) continue; // the chain holds for this commit
+    if (isDocsOnlyCommit(c, allAreas)) {
+      flags.push({ kind: 'docs', commit: c.sha, files: c.files });
+      continue;
+    }
+    failures.push({ rule: trailerRule, message: trailerMessage });
   }
 
   // -- the flag rule: a spec'd area touched without its spec — a comment, not a fail --

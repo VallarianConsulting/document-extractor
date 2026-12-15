@@ -5,6 +5,8 @@ in; structured rows in a Google Sheet out. Low-confidence rows never guess their
 main tab: they land in a **Review** tab with the reason named. Re-running the same document
 never creates a duplicate row.
 
+**Hire us:** [Document Extractor on Upwork](https://www.upwork.com/services/product/2132882263760021116)
+
 ## What it does
 
 - **Sources**: a client folder (every document listed, hashed, queued) and/or an IMAP inbox
