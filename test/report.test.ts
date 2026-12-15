@@ -221,12 +221,16 @@ describe("the review and failed lists (spec 001)", () => {
     expect(body).toContain("b.pdf: reason not recorded");
   });
 
-  it("R: FR-010 a very long file name is truncated in the middle, keeping the extension", () => {
-    const longName = "a-very-long-invoice-file-name-that-goes-on-and-on-and-on.pdf";
+  it("R: FR-010 a very long file name is truncated in the middle, keeping the head, the tail, and the extension", () => {
+    const longName = "quarterly-expense-report-for-the-entire-finance-department-final.pdf";
     const review: ReviewDetail[] = [{ file: longName, reason: "vendor: required field is empty", sheetRow: 2 }];
     const body = reportBody("acme", counts, review, []);
-    expect(body).toContain(".pdf"); // the extension is kept
-    expect(body).toContain("..."); // truncated in the middle
+    // The head of the name survives (the first characters are kept).
+    expect(body).toContain("quarterly-expense");
+    // The tail of the name and the extension survive (the last characters are kept).
+    expect(body).toContain("department-final.pdf");
+    // Only the middle is replaced by "...".
+    expect(body).toContain("...");
     expect(body).not.toContain(longName); // the full name is not shown verbatim
   });
 
