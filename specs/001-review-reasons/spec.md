@@ -7,7 +7,8 @@ paths:
 
 # The document-extractor daily report should carry the review reasons.
 
-Status: DRAFT — handoff refused until a human writes the APPROVED marker.
+Status: APPROVED
+APPROVED: Kira-prime (product owner) 2026-12-15
 Type: build
 
 ## Requirements
