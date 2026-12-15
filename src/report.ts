@@ -101,10 +101,58 @@ export type ReportOptions = {
   /** Files already in review from earlier runs, still unresolved, with the date they were first
    *  written (FR-006). The caller provides this from the Review tab; absent = no flags. */
   stillWaiting?: { file: string; since: string }[];
+  /** The spreadsheet base URL for the review-tab row links (FR-008). */
+  spreadsheetUrl?: string;
+  /** The Review tab's gid, for the #gid= part of the row links (FR-008). */
+  reviewGid?: number;
 };
 
 /** The review list is capped so the email never becomes a wall (FR-005). */
 const REVIEW_CAP = 20;
+
+/** The raw reason from extract.ts -> plain words (FR-014): field + problem, no decimals, no
+ *  confidence scores. An unrecognised reason gives "reason not recorded" rather than leaking the
+ *  raw string (which carries the numbers the email must not contain). */
+function plainReason(raw: string): string {
+  if (!raw.trim()) return "reason not recorded";
+  const words = raw
+    .split(";")
+    .map((p) => plainProblem(p.trim()))
+    .filter((w): w is string => Boolean(w));
+  return words.length ? words.join("; ") : "reason not recorded";
+}
+
+function plainProblem(p: string): string | null {
+  if (!p) return null;
+  const empty = /^(\w+): required field is empty$/.exec(p);
+  if (empty) return `${fieldWords(empty[1])} missing`;
+  const conf = /^(\w+): confidence [\d.]+ is below the threshold [\d.]+$/.exec(p);
+  if (conf) return `${fieldWords(conf[1])} unclear`;
+  if (p.startsWith("arithmetic:")) return "the totals do not add up";
+  if (p.startsWith("vendor ")) return "the vendor is unclear";
+  if (p.startsWith("extraction failed:")) return "the document could not be read";
+  return null;
+}
+
+/** A field name in plain words. "date" is the invoice date; snake_case becomes spaced words. */
+function fieldWords(name: string): string {
+  if (name === "date") return "invoice date";
+  return name.replace(/_/g, " ");
+}
+
+/** The review-tab row link (FR-008): the link text plus, when the caller supplied the spreadsheet
+ *  URL and the tab gid, the direct URL to the row. Without them the text stands alone. */
+function reviewRowLink(opts: ReportOptions, row: number): string {
+  const text = `Review tab, row ${row}`;
+  if (!opts.spreadsheetUrl || opts.reviewGid === undefined) return text;
+  return `${text} — ${opts.spreadsheetUrl}#gid=${opts.reviewGid}&range=A${row}`;
+}
+
+/** The Review-tab link for the cap line (FR-005): points at the tab, not a specific row. */
+function reviewTabLink(opts: ReportOptions): string {
+  if (!opts.spreadsheetUrl || opts.reviewGid === undefined) return "";
+  return ` — ${opts.spreadsheetUrl}#gid=${opts.reviewGid}`;
+}
 
 export function reportBody(client: string, c: RunCounts, review: ReviewDetail[] = [], failed: FailedDetail[] = [], opts: ReportOptions = {}): string {
   let body =
@@ -124,10 +172,10 @@ export function reportBody(client: string, c: RunCounts, review: ReviewDetail[] 
     for (const r of shown) {
       const since = waiting.get(r.file);
       const flag = since ? ` — still waiting since ${since}` : "";
-      body += `  - ${r.file}: ${r.reason} — Review tab, row ${r.sheetRow}${flag}\n`;
+      body += `  - ${r.file}: ${plainReason(r.reason)} — ${reviewRowLink(opts, r.sheetRow)}${flag}\n`;
     }
     if (review.length > REVIEW_CAP) {
-      body += `  - and ${review.length - REVIEW_CAP} more in the Review tab\n`;
+      body += `  - and ${review.length - REVIEW_CAP} more in the Review tab${reviewTabLink(opts)}\n`;
     }
   }
 

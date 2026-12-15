@@ -176,4 +176,32 @@ describe("the review and failed lists (spec 001)", () => {
     expect(oldLine).toContain("still waiting since 2026-12-14");
     expect(newLine).not.toContain("still waiting");
   });
+
+  it("R: FR-008 each review line's link is the spreadsheet URL plus #gid and range, with the row text", () => {
+    const linkReview: ReviewDetail[] = [
+      { file: "invoice-42.pdf", reason: "vendor: confidence 0.55 is below the threshold 0.8", sheetRow: 42 },
+    ];
+    const body = reportBody("acme", counts, linkReview, [], {
+      spreadsheetUrl: "https://docs.google.com/spreadsheets/d/abc123/edit",
+      reviewGid: 0,
+    });
+    expect(body).toContain("Review tab, row 42");
+    expect(body).toContain("https://docs.google.com/spreadsheets/d/abc123/edit#gid=0&range=A42");
+  });
+
+  it("R: FR-014 a raw reason becomes plain words, and an unknown or empty reason gives 'reason not recorded'", () => {
+    const mapped: ReviewDetail[] = [
+      { file: "a.pdf", reason: "date: confidence 0.60 is below the threshold 0.8", sheetRow: 2 },
+      { file: "b.pdf", reason: "vendor: required field is empty", sheetRow: 3 },
+      { file: "c.pdf", reason: "something nobody has seen before", sheetRow: 4 },
+      { file: "d.pdf", reason: "", sheetRow: 5 },
+    ];
+    const body = reportBody("acme", counts, mapped, []);
+    expect(body).toContain("invoice date unclear");
+    expect(body).toContain("vendor missing");
+    expect(body).toContain("reason not recorded");
+    // The raw decimals must not leak into the email.
+    expect(body).not.toContain("0.60");
+    expect(body).not.toContain("0.8");
+  });
 });
