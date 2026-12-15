@@ -40,6 +40,9 @@ function fakeSheet(opts: { columns?: Record<string, string[]>; failAppend?: bool
       appended.push({ tab, rows });
       return rows.map((_, i) => 2 + i);
     },
+    async sheetIdFor() {
+      return 0;
+    },
   };
   return { client, appended };
 }

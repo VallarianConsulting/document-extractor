@@ -19,6 +19,8 @@ export interface SheetClient {
   getColumn(sheetId: string, tab: string, columnIndex: number): Promise<string[]>;
   /** Append rows; returns the 1-based Sheet row number of each appended row. */
   appendRows(sheetId: string, tab: string, rows: (string | number)[][]): Promise<number[]>;
+  /** The internal gid of a tab — the #gid= part of the review-tab row links (FR-008). */
+  sheetIdFor(sheetId: string, tab: string): Promise<number>;
 }
 
 /** The real googleapis client. The service-account key file is the client's — the setup kit
@@ -72,6 +74,15 @@ export function realSheetClient(serviceAccountFile: string): SheetClient {
       const m = /!A(\d+)/.exec(range);
       const start = m ? Number(m[1]) : 0;
       return rows.map((_, i) => start + i);
+    },
+    async sheetIdFor(sheetId, tab) {
+      const res = await sheets.spreadsheets.get({ spreadsheetId: sheetId });
+      const found = (res.data.sheets ?? []).find(
+        (s) => String(s.properties?.title ?? "") === tab,
+      );
+      const id = found?.properties?.sheetId;
+      if (typeof id !== "number") throw new Error(`sheet tab not found: ${tab}`);
+      return id;
     },
   };
 }

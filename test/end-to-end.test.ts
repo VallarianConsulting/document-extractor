@@ -39,6 +39,7 @@ function fakeSheet(): SheetClient {
     async ensureTab() {},
     async getColumn() { return []; },
     async appendRows(_id, _tab, rows) { return rows.map((_, i) => 2 + i); },
+    async sheetIdFor() { return 0; },
   };
 }
 

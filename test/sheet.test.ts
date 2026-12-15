@@ -48,6 +48,9 @@ function fakeClient(opts: { columns?: Record<string, string[]>; nextRow?: number
       appended.push({ tab, rows });
       return rows.map((_, i) => (opts.nextRow ?? 2) + i);
     },
+    async sheetIdFor() {
+      return 0;
+    },
   };
   return { client, appended, ensured };
 }
@@ -107,6 +110,7 @@ describe("the Sheet row", () => {
       ensureTab: async () => {},
       getColumn: async (_id, _tab, idx) => columns[idx] ?? [],
       appendRows: async () => [],
+      sheetIdFor: async () => 0,
     };
     const rows = await unresolvedReviewRows(client, config);
     expect(rows).toEqual([{ file: "a.pdf", since: "2026-12-14" }]);
@@ -149,6 +153,9 @@ describe("existingHashes — the idempotency backup", () => {
       },
       async appendRows() {
         return [];
+      },
+      async sheetIdFor() {
+        return 0;
       },
     };
     const hashes = await existingHashes(client, config);

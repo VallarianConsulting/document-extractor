@@ -154,7 +154,7 @@ function truncateName(name: string, max = 40): string {
 
 /** The review-tab row link (FR-008): the link text plus, when the caller supplied the spreadsheet
  *  URL and the tab gid, the direct URL to the row. Without them the text stands alone. */
-function reviewRowLink(opts: ReportOptions, row: number): string {
+export function reviewRowLink(opts: ReportOptions, row: number): string {
   const text = `Review tab, row ${row}`;
   if (!opts.spreadsheetUrl || opts.reviewGid === undefined) return text;
   return `${text} — ${opts.spreadsheetUrl}#gid=${opts.reviewGid}&range=A${row}`;
