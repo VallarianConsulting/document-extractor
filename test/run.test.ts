@@ -115,4 +115,32 @@ describe("one pass over a folder", () => {
     expect(docs[0].hash).toBe(fileHash(new TextEncoder().encode("A".repeat(10))));
     expect(docs[0].sourceLink).toContain("file://");
   });
+
+  it("R: FR-001 the run collects the review details (file, reason, row) for the daily report", async () => {
+    const statePath = join(dir, "state-details.json");
+    const { client } = fakeSheet();
+    const details = { review: [] as { file: string; reason: string; sheetRow: number }[], failed: [] as { file: string; error: string }[] };
+    // A low-confidence document routes to review; the run must remember WHY and WHERE.
+    const reviewGenerate: GenerateFn = async () => ({
+      values: { vendor: "", invoice_number: "", date: "", due_date: "", currency: "", subtotal: 0, tax: 0, total: 0, line_items: "[]" },
+      confidence: Object.fromEntries(DEFAULT_FIELDS.map((f) => [f.name, 0.4])),
+    });
+    const counts = await runClient({ config, statePath, listDocs: async () => [goodDoc("a.pdf", "a")], sheet: client, generate: reviewGenerate, details });
+    expect(counts.toReview).toBe(1);
+    expect(details.review).toHaveLength(1);
+    expect(details.review[0].file).toBe("a.pdf");
+    expect(details.review[0].reason).toContain("vendor");
+    expect(details.review[0].sheetRow).toBe(2);
+  });
+
+  it("R: FR-003 a failure is collected with its file and error for the failed list", async () => {
+    const statePath = join(dir, "state-faildetails.json");
+    const { client } = fakeSheet({ failAppend: true });
+    const details = { review: [] as { file: string; reason: string; sheetRow: number }[], failed: [] as { file: string; error: string }[] };
+    const counts = await runClient({ config, statePath, listDocs: async () => [goodDoc("a.pdf", "a")], sheet: client, generate: goodGenerate, details });
+    expect(counts.failed).toBe(1);
+    expect(details.failed).toHaveLength(1);
+    expect(details.failed[0].file).toBe("a.pdf");
+    expect(details.failed[0].error).toContain("the sheet is down");
+  });
 });

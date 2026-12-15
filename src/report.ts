@@ -4,10 +4,15 @@
 // the backend (SMTP_HOST/PORT/USER/PASS + REPORT_TEST_TO); that fallback is the documented test
 // path below and in the PR, not a hidden shortcut. No report configured and no test relay →
 // the run finishes with a note, never a crash: a missing report must not lose the day's rows.
+//
+// Below the counts the report now carries the review reasons (spec 001): a "Needs your review"
+// list — one line per document routed to review, naming the file, the reason in plain words, and
+// a link to its row in the Review tab — plus a failed list. The review list is hidden when nothing
+// went to review; the counts are never changed by any of it.
 
 import nodemailer, { type Transporter } from "nodemailer";
 import type { ClientConfig } from "./config.js";
-import type { RunCounts } from "./run.js";
+import type { RunCounts, ReviewDetail, FailedDetail } from "./run.js";
 
 export type ReportResult = { sent: boolean; to: string | null; reason?: string };
 
@@ -59,6 +64,10 @@ export function resolveTransport(o: { config: ClientConfig }): Resolved {
 export async function sendReport(o: {
   config: ClientConfig;
   counts: RunCounts;
+  /** The per-document review details (file, reason, row) the "Needs your review" list needs. */
+  review?: ReviewDetail[];
+  /** The per-document failure details (file, error) the failed list needs. */
+  failed?: FailedDetail[];
   /** Injectable so tests never open a socket; defaults to the resolved SMTP transport. */
   transport?: Transporter;
   /** Overrides the resolved recipient (tests). */
@@ -81,18 +90,34 @@ export async function sendReport(o: {
     from,
     to,
     subject: `doc-extractor — ${config.client} — ${new Date().toISOString().slice(0, 10)}`,
-    text: reportBody(config.client, counts),
+    text: reportBody(config.client, counts, o.review ?? [], o.failed ?? []),
   });
   return { sent: true, to: String(to) };
 }
 
-export function reportBody(client: string, c: RunCounts): string {
-  return (
+export function reportBody(client: string, c: RunCounts, review: ReviewDetail[] = [], failed: FailedDetail[] = []): string {
+  let body =
     `doc-extractor daily report — ${client}\n` +
     `${new Date().toISOString()}\n\n` +
     `processed: ${c.processed}\n` +
     `to review: ${c.toReview}\n` +
     `failed: ${c.failed}\n` +
-    `skipped (already in the sheet): ${c.skipped}\n`
-  );
+    `skipped (already in the sheet): ${c.skipped}\n`;
+
+  // The review list is hidden entirely when nothing went to review (FR-002).
+  if (review.length > 0) {
+    body += `\nNeeds your review:\n`;
+    for (const r of review) {
+      body += `  - ${r.file}: ${r.reason} — Review tab, row ${r.sheetRow}\n`;
+    }
+  }
+
+  if (failed.length > 0) {
+    body += `\nFailed:\n`;
+    for (const f of failed) {
+      body += `  - ${f.file}: ${f.error}\n`;
+    }
+  }
+
+  return body;
 }

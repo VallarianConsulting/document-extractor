@@ -4,7 +4,7 @@
 // DOCX_STATE points elsewhere.
 
 import { loadConfig } from "./config.js";
-import { runClient } from "./run.js";
+import { runClient, type ReviewDetail, type FailedDetail } from "./run.js";
 import { listFolder } from "./folder.js";
 import { realImapClient, imapDocs, type ImapClient } from "./imap.js";
 import { sendReport } from "./report.js";
@@ -31,9 +31,10 @@ async function main(): Promise<void> {
   }
 
   try {
-    const counts = await runClient({ config, statePath, listDocs });
+    const details = { review: [] as ReviewDetail[], failed: [] as FailedDetail[] };
+    const counts = await runClient({ config, statePath, listDocs, details });
     console.log(JSON.stringify(counts));
-    const report = await sendReport({ config, counts });
+    const report = await sendReport({ config, counts, review: details.review, failed: details.failed });
     if (!report.sent && report.reason) console.error(`report: ${report.reason}`);
   } finally {
     await imap?.close();

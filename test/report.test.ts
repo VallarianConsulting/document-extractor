@@ -5,6 +5,7 @@
 import { describe, it, expect, afterEach } from "vitest";
 import type { Transporter } from "nodemailer";
 import { sendReport, resolveTransport, reportBody } from "../src/report.js";
+import type { ReviewDetail, FailedDetail } from "../src/run.js";
 import { DEFAULT_FIELDS, type ClientConfig } from "../src/config.js";
 
 const counts = { processed: 3, toReview: 1, failed: 0, skipped: 2 };
@@ -109,5 +110,42 @@ describe("reportBody", () => {
     expect(body).toContain("processed: 3");
     expect(body).toContain("to review: 1");
     expect(body).toContain("failed: 0");
+  });
+});
+
+// spec 001: the review reasons. The report carries WHY a document went to review, not just a count.
+describe("the review and failed lists (spec 001)", () => {
+  const review: ReviewDetail[] = [
+    { file: "invoice-42.pdf", reason: "vendor: confidence 0.55 is below the threshold 0.8", sheetRow: 3 },
+  ];
+  const failed: FailedDetail[] = [{ file: "scan.pdf", error: "the file could not be read" }];
+
+  it("R: FR-001 a document routed to review appears with its file, its reason, and a link to its Review-tab row", () => {
+    const body = reportBody("acme", counts, review, failed);
+    expect(body).toContain("Needs your review");
+    expect(body).toContain("invoice-42.pdf");
+    expect(body).toContain("vendor");
+    expect(body).toContain("Review tab, row 3");
+  });
+
+  it("R: FR-002 when nothing went to review, the report has no review section at all", () => {
+    const body = reportBody("acme", counts, [], []);
+    expect(body).not.toContain("Needs your review");
+  });
+
+  it("R: FR-003 a document that failed appears in the failed list with its file and the error", () => {
+    const body = reportBody("acme", counts, [], failed);
+    expect(body).toContain("Failed");
+    expect(body).toContain("scan.pdf");
+    expect(body).toContain("the file could not be read");
+  });
+
+  it("R: FR-004 the counts are unchanged whether or not the lists are present", () => {
+    const withLists = reportBody("acme", counts, review, failed);
+    const without = reportBody("acme", counts, [], []);
+    for (const line of ["processed: 3", "to review: 1", "failed: 0", "skipped (already in the sheet): 2"]) {
+      expect(withLists).toContain(line);
+      expect(without).toContain(line);
+    }
   });
 });
