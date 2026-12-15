@@ -148,4 +148,32 @@ describe("the review and failed lists (spec 001)", () => {
       expect(without).toContain(line);
     }
   });
+
+  it("R: FR-005 25 review items render 20 plus 'and 5 more in the Review tab'", () => {
+    const many: ReviewDetail[] = Array.from({ length: 25 }, (_, i) => ({
+      file: `inv-${String(i).padStart(2, "0")}.pdf`,
+      reason: "vendor: confidence 0.40 is below the threshold 0.8",
+      sheetRow: i + 2,
+    }));
+    const body = reportBody("acme", counts, many, []);
+    expect(body).toContain("inv-00.pdf");
+    expect(body).toContain("inv-19.pdf");
+    expect(body).not.toContain("inv-20.pdf");
+    expect(body).not.toContain("inv-24.pdf");
+    expect(body).toContain("and 5 more in the Review tab");
+  });
+
+  it("R: FR-006 a document already in review and still unresolved is marked 'still waiting since <date>'", () => {
+    const reviewList: ReviewDetail[] = [
+      { file: "old-scan.pdf", reason: "vendor: confidence 0.40 is below the threshold 0.8", sheetRow: 3 },
+      { file: "new-scan.pdf", reason: "vendor: confidence 0.40 is below the threshold 0.8", sheetRow: 4 },
+    ];
+    const body = reportBody("acme", counts, reviewList, [], {
+      stillWaiting: [{ file: "old-scan.pdf", since: "2026-12-14" }],
+    });
+    const oldLine = body.split("\n").find((l) => l.includes("old-scan.pdf"))!;
+    const newLine = body.split("\n").find((l) => l.includes("new-scan.pdf"))!;
+    expect(oldLine).toContain("still waiting since 2026-12-14");
+    expect(newLine).not.toContain("still waiting");
+  });
 });

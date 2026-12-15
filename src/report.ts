@@ -68,6 +68,8 @@ export async function sendReport(o: {
   review?: ReviewDetail[];
   /** The per-document failure details (file, error) the failed list needs. */
   failed?: FailedDetail[];
+  /** Report options (FR-006 still-waiting flags). The caller provides them from the Review tab. */
+  reportOptions?: ReportOptions;
   /** Injectable so tests never open a socket; defaults to the resolved SMTP transport. */
   transport?: Transporter;
   /** Overrides the resolved recipient (tests). */
@@ -90,12 +92,21 @@ export async function sendReport(o: {
     from,
     to,
     subject: `doc-extractor — ${config.client} — ${new Date().toISOString().slice(0, 10)}`,
-    text: reportBody(config.client, counts, o.review ?? [], o.failed ?? []),
+    text: reportBody(config.client, counts, o.review ?? [], o.failed ?? [], o.reportOptions ?? {}),
   });
   return { sent: true, to: String(to) };
 }
 
-export function reportBody(client: string, c: RunCounts, review: ReviewDetail[] = [], failed: FailedDetail[] = []): string {
+export type ReportOptions = {
+  /** Files already in review from earlier runs, still unresolved, with the date they were first
+   *  written (FR-006). The caller provides this from the Review tab; absent = no flags. */
+  stillWaiting?: { file: string; since: string }[];
+};
+
+/** The review list is capped so the email never becomes a wall (FR-005). */
+const REVIEW_CAP = 20;
+
+export function reportBody(client: string, c: RunCounts, review: ReviewDetail[] = [], failed: FailedDetail[] = [], opts: ReportOptions = {}): string {
   let body =
     `doc-extractor daily report — ${client}\n` +
     `${new Date().toISOString()}\n\n` +
@@ -104,11 +115,19 @@ export function reportBody(client: string, c: RunCounts, review: ReviewDetail[] 
     `failed: ${c.failed}\n` +
     `skipped (already in the sheet): ${c.skipped}\n`;
 
+  const waiting = new Map((opts.stillWaiting ?? []).map((w) => [w.file, w.since]));
+
   // The review list is hidden entirely when nothing went to review (FR-002).
   if (review.length > 0) {
     body += `\nNeeds your review:\n`;
-    for (const r of review) {
-      body += `  - ${r.file}: ${r.reason} — Review tab, row ${r.sheetRow}\n`;
+    const shown = review.slice(0, REVIEW_CAP);
+    for (const r of shown) {
+      const since = waiting.get(r.file);
+      const flag = since ? ` — still waiting since ${since}` : "";
+      body += `  - ${r.file}: ${r.reason} — Review tab, row ${r.sheetRow}${flag}\n`;
+    }
+    if (review.length > REVIEW_CAP) {
+      body += `  - and ${review.length - REVIEW_CAP} more in the Review tab\n`;
     }
   }
 
