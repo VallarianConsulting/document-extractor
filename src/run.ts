@@ -37,6 +37,9 @@ export type ReviewDetail = {
   reason: string;
   /** The 1-based row number the document landed on in the Review tab. */
   sheetRow: number;
+  /** True when the Review row was deleted before the email was built: the report then shows the
+   *  document by name only, with no link (FR-012). */
+  rowDeleted?: boolean;
 };
 
 /** One document the run could not process — what the daily report's failed list needs. */

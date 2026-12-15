@@ -140,6 +140,18 @@ function fieldWords(name: string): string {
   return name.replace(/_/g, " ");
 }
 
+/** A very long file name is truncated in the middle, keeping the extension (FR-010). */
+function truncateName(name: string, max = 40): string {
+  if (name.length <= max) return name;
+  const dot = name.lastIndexOf(".");
+  const ext = dot > 0 ? name.slice(dot) : "";
+  const stem = dot > 0 ? name.slice(0, dot) : name;
+  const keep = Math.max(1, max - ext.length - 3);
+  const head = Math.ceil(keep / 2);
+  const tail = Math.floor(keep / 2);
+  return `${stem.slice(0, head)}...${stem.slice(stem.length - tail)}${ext}`;
+}
+
 /** The review-tab row link (FR-008): the link text plus, when the caller supplied the spreadsheet
  *  URL and the tab gid, the direct URL to the row. Without them the text stands alone. */
 function reviewRowLink(opts: ReportOptions, row: number): string {
@@ -165,24 +177,30 @@ export function reportBody(client: string, c: RunCounts, review: ReviewDetail[] 
 
   const waiting = new Map((opts.stillWaiting ?? []).map((w) => [w.file, w.since]));
 
+  // A document that both failed and went to review is listed once, under Failed (FR-011).
+  const failedFiles = new Set(failed.map((f) => f.file));
+  const reviewOnly = review.filter((r) => !failedFiles.has(r.file));
+
   // The review list is hidden entirely when nothing went to review (FR-002).
-  if (review.length > 0) {
+  if (reviewOnly.length > 0) {
     body += `\nNeeds your review:\n`;
-    const shown = review.slice(0, REVIEW_CAP);
+    const shown = reviewOnly.slice(0, REVIEW_CAP);
     for (const r of shown) {
       const since = waiting.get(r.file);
       const flag = since ? ` — still waiting since ${since}` : "";
-      body += `  - ${r.file}: ${plainReason(r.reason)} — ${reviewRowLink(opts, r.sheetRow)}${flag}\n`;
+      // A deleted Review row shows the document by name, with no link (FR-012).
+      const where = r.rowDeleted ? "" : ` — ${reviewRowLink(opts, r.sheetRow)}`;
+      body += `  - ${truncateName(r.file)}: ${plainReason(r.reason)}${where}${flag}\n`;
     }
-    if (review.length > REVIEW_CAP) {
-      body += `  - and ${review.length - REVIEW_CAP} more in the Review tab${reviewTabLink(opts)}\n`;
+    if (reviewOnly.length > REVIEW_CAP) {
+      body += `  - and ${reviewOnly.length - REVIEW_CAP} more in the Review tab${reviewTabLink(opts)}\n`;
     }
   }
 
   if (failed.length > 0) {
     body += `\nFailed:\n`;
     for (const f of failed) {
-      body += `  - ${f.file}: ${f.error}\n`;
+      body += `  - ${truncateName(f.file)}: ${f.error}\n`;
     }
   }
 

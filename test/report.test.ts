@@ -204,4 +204,45 @@ describe("the review and failed lists (spec 001)", () => {
     expect(body).not.toContain("0.60");
     expect(body).not.toContain("0.8");
   });
+
+  it("R: FR-009 an empty or missing review reason shows 'reason not recorded', never a blank", () => {
+    const blank: ReviewDetail[] = [
+      { file: "a.pdf", reason: "", sheetRow: 2 },
+      { file: "b.pdf", reason: "   ", sheetRow: 3 },
+    ];
+    const body = reportBody("acme", counts, blank, []);
+    expect(body).toContain("a.pdf: reason not recorded");
+    expect(body).toContain("b.pdf: reason not recorded");
+  });
+
+  it("R: FR-010 a very long file name is truncated in the middle, keeping the extension", () => {
+    const longName = "a-very-long-invoice-file-name-that-goes-on-and-on-and-on.pdf";
+    const review: ReviewDetail[] = [{ file: longName, reason: "vendor: required field is empty", sheetRow: 2 }];
+    const body = reportBody("acme", counts, review, []);
+    expect(body).toContain(".pdf"); // the extension is kept
+    expect(body).toContain("..."); // truncated in the middle
+    expect(body).not.toContain(longName); // the full name is not shown verbatim
+  });
+
+  it("R: FR-011 a document that both failed and went to review is listed once, under Failed", () => {
+    const both: ReviewDetail[] = [{ file: "dual.pdf", reason: "vendor: required field is empty", sheetRow: 2 }];
+    const failedBoth: FailedDetail[] = [{ file: "dual.pdf", error: "the sheet is down" }];
+    const body = reportBody("acme", counts, both, failedBoth);
+    const reviewSection = body.split("Failed:")[0];
+    expect(reviewSection).not.toContain("dual.pdf"); // not in the review list
+    expect(body.split("Failed:")[1]).toContain("dual.pdf"); // listed under Failed
+  });
+
+  it("R: FR-012 a Review row deleted before the email is built shows the document by name only, with no link", () => {
+    const deleted: ReviewDetail[] = [
+      { file: "gone.pdf", reason: "vendor: required field is empty", sheetRow: 7, rowDeleted: true },
+    ];
+    const body = reportBody("acme", counts, deleted, [], {
+      spreadsheetUrl: "https://docs.google.com/spreadsheets/d/abc/edit",
+      reviewGid: 0,
+    });
+    expect(body).toContain("gone.pdf");
+    expect(body).not.toContain("Review tab, row 7");
+    expect(body).not.toContain("#gid=");
+  });
 });
