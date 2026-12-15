@@ -149,18 +149,24 @@ describe("the review and failed lists (spec 001)", () => {
     }
   });
 
-  it("R: FR-005 25 review items render 20 plus 'and 5 more in the Review tab'", () => {
+  it("R: FR-005 25 review items render 20 plus 'and 5 more in the Review tab', and the cap line carries the Review-tab link", () => {
     const many: ReviewDetail[] = Array.from({ length: 25 }, (_, i) => ({
       file: `inv-${String(i).padStart(2, "0")}.pdf`,
       reason: "vendor: confidence 0.40 is below the threshold 0.8",
       sheetRow: i + 2,
     }));
-    const body = reportBody("acme", counts, many, []);
+    const body = reportBody("acme", counts, many, [], {
+      spreadsheetUrl: "https://docs.google.com/spreadsheets/d/abc123/edit",
+      reviewGid: 123456,
+    });
     expect(body).toContain("inv-00.pdf");
     expect(body).toContain("inv-19.pdf");
     expect(body).not.toContain("inv-20.pdf");
     expect(body).not.toContain("inv-24.pdf");
     expect(body).toContain("and 5 more in the Review tab");
+    // The cap line itself carries the Review-tab link, so the reader can jump to the full list.
+    const capLine = body.split("\n").find((l) => l.includes("and 5 more"))!;
+    expect(capLine).toContain("https://docs.google.com/spreadsheets/d/abc123/edit#gid=123456");
   });
 
   it("R: FR-006 a document already in review and still unresolved is marked 'still waiting since <date>'", () => {
